@@ -39,8 +39,11 @@ export function defaultSettings(): Settings {
   return { len: "quan", base: 50, per: 20, anim: "normal", shuffle: true, chips: 2000 };
 }
 
-export function shareUrl(code: string): string {
-  const url = new URL(import.meta.env.BASE_URL || "/", window.location.origin);
+/** 邀請連結跟現在開啟的網址走，GitHub Pages 的 /KAJIANG/ 和 Hosting 的根路徑都會對。 */
+export function shareUrl(code: string, origin?: string, base?: string): string {
+  const root = origin ?? window.location.origin;
+  const path = base ?? import.meta.env.BASE_URL ?? "/";
+  const url = new URL(path.endsWith("/") ? path : `${path}/`, root);
   url.searchParams.set("room", code);
   return url.toString();
 }

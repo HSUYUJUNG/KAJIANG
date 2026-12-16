@@ -2,7 +2,7 @@
 
 免費線上台灣十六張麻將。南部台、無花牌，朋友用房間代碼連線；人不到四個就由電腦補位。手機優先，介面是繁體中文。
 
-網站：<https://hsuyujung.github.io/KAJIANG/>
+網站：<https://kajiang.web.app>（也可用 <https://kajiang.firebaseapp.com>）。舊網址 <https://hsuyujung.github.io/KAJIANG/> 仍會部署，邀請連結跟你當下打開的網址走。
 
 ## 給房主的一次設定
 
@@ -11,6 +11,7 @@
 1. 打開 [Firebase 主控台](https://console.firebase.google.com/project/kajiang/authentication/providers)，進入 Authentication → Sign-in method，啟用 **Anonymous（匿名）**。
 2. 打開 [Firebase 主控台的 Realtime Database](https://console.firebase.google.com/project/kajiang/database)，選上面的「規則」，把這個專案裡的 [`database.rules.json`](database.rules.json) 全部貼上，按「發布」。規則會讓每位玩家只能讀自己的 `hands/{座位}`，牌牆與他家手牌只放在房主才能讀的 `secret`。GitHub Pages 不會發布這份規則；這次多了過期房間與連線人數，沒重新發布的話，過期房刪不掉，額滿等候也不會提前出現。
 3. 打開 GitHub 專案 **Settings → Pages → Build and deployment**，Source 選 **GitHub Actions**。合併到 `main` 之後，Actions 會把網站部署到上面的網址。GitHub Pages **不會**發布資料庫規則。
+4. 要讓 <https://kajiang.web.app> 自動更新，在 GitHub **Settings → Secrets and variables → Actions** 新增 `FIREBASE_SERVICE_ACCOUNT_KAJIANG`（服務帳戶 JSON）。沒有這把金鑰時，Firebase Hosting 的工作會略過，測試和 GitHub Pages 照常。部署只用 Hosting，不會發布 `database.rules.json`。
 
 ## 看誰在玩
 
