@@ -41,7 +41,7 @@ function sampleRows(today: string): Row[] {
         { n: "電腦", b: true, u: "" },
       ],
       win: 0, self: true, from: -1, how: "tsumo",
-      pts: [210, -70, -70, -70],
+      pts: [330, -110, -110, -110],
     },
     {
       ...base,
