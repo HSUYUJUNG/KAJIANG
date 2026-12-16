@@ -16,7 +16,7 @@
 
 網站沒有內建流量評估 ID。要看流量和每一手紀錄，房主還要自己做這幾步（不要把假的 ID 寫進程式）：
 
-1. 打開 [Firebase 主控台](https://console.firebase.google.com/project/kajiang/analytics) 啟用 **Google Analytics**。啟用後，專案設定裡會有評估 ID（`G-` 開頭）。把它填進 `src/net/firebase.ts` 的 `firebaseConfig.measurementId`，再重新部署網站。沒填之前，程式不會送出 `page_view`、`room_created`、`room_joined`、`game_started`、`hand_finished`、`game_finished`。
+1. Google Analytics 已啟用，評估 ID 寫在 `src/net/firebase.ts` 的 `firebaseConfig.measurementId`。這次合併並部署之後，才會送出 `page_view`、`room_created`、`room_joined`、`game_started`、`hand_finished`、`game_finished`。
 2. 在 Authentication → Sign-in method 啟用 **Google**。管理頁是 `#/admin`，要用這個 Google 帳號登入。
 3. 把 `database.rules.json` 裡的 `OWNER_GOOGLE_EMAIL` 換成房主的 Google 帳號（完整 email，不要猜、程式裡也沒有寫死）。然後到 Realtime Database → 規則，貼上整份檔案並發布。沒發布的話，對局紀錄寫不進去，管理頁也讀不到。
 
