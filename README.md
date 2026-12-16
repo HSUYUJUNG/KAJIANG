@@ -10,7 +10,17 @@
 
 1. 打開 [Firebase 主控台](https://console.firebase.google.com/project/kajiang/authentication/providers)，進入 Authentication → Sign-in method，啟用 **Anonymous（匿名）**。
 2. 打開 [Firebase 主控台的 Realtime Database](https://console.firebase.google.com/project/kajiang/database)，選上面的「規則」，把這個專案裡的 [`database.rules.json`](database.rules.json) 全部貼上，按「發布」。規則會讓每位玩家只能讀自己的 `hands/{座位}`，牌牆與他家手牌只放在房主才能讀的 `secret`。GitHub Pages 不會發布這份規則；這次多了過期房間與連線人數，沒重新發布的話，過期房刪不掉，額滿等候也不會提前出現。
-3. 打開 GitHub 專案 **Settings → Pages → Build and deployment**，Source 選 **GitHub Actions**。合併到 `main` 之後，Actions 會把網站部署到上面的網址。
+3. 打開 GitHub 專案 **Settings → Pages → Build and deployment**，Source 選 **GitHub Actions**。合併到 `main` 之後，Actions 會把網站部署到上面的網址。GitHub Pages **不會**發布資料庫規則。
+
+## 看誰在玩
+
+網站沒有內建流量評估 ID。要看流量和每一手紀錄，房主還要自己做這幾步（不要把假的 ID 寫進程式）：
+
+1. 打開 [Firebase 主控台](https://console.firebase.google.com/project/kajiang/analytics) 啟用 **Google Analytics**。啟用後，專案設定裡會有評估 ID（`G-` 開頭）。把它填進 `src/net/firebase.ts` 的 `firebaseConfig.measurementId`，再重新部署網站。沒填之前，程式不會送出 `page_view`、`room_created`、`room_joined`、`game_started`、`hand_finished`、`game_finished`。
+2. 在 Authentication → Sign-in method 啟用 **Google**。管理頁是 `#/admin`，要用這個 Google 帳號登入。
+3. 把 `database.rules.json` 裡的 `OWNER_GOOGLE_EMAIL` 換成房主的 Google 帳號（完整 email，不要猜、程式裡也沒有寫死）。然後到 Realtime Database → 規則，貼上整份檔案並發布。沒發布的話，對局紀錄寫不進去，管理頁也讀不到。
+
+每一手結束時，房主的瀏覽器會寫一筆到 `records/年-月-日/…`（單機則由那台裝置寫，房間代碼是 `solo`）。同一手只寫一次。紀錄只有暱稱和匿名 uid，沒有真實姓名或聯絡方式。
 
 房間超過一天沒有動靜會被刪除（打完的房間也一樣）。開啟網站或開新房間時，會清掉最多 50 間過期房。正在使用的房間不會刪。免費方案同時連線約 100 人，快滿時後來的人會看到「目前測試額滿中，請稍待」，有空位就自動進去。已經在打牌的人切到背景不會被送進這個畫面。
 

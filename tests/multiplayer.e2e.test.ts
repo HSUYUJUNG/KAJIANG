@@ -165,6 +165,33 @@ describe("資料庫規則與兩人一局", () => {
     await assertSucceeds(set(ref(bob, "presence/bob"), true));
     await assertSucceeds(remove(ref(bob, "presence/bob")));
   });
+
+  it("對局紀錄只能新增，而且只有房主帳號讀得到", async () => {
+    await env.clearDatabase();
+    const bob = db("bob");
+    const admin = env.authenticatedContext("owner", { email: "OWNER_GOOGLE_EMAIL" }).database(URL);
+    const rec = {
+      ts: serverTimestamp(),
+      room: "AB3K",
+      base: 50,
+      per: 20,
+      seats: [0, 1, 2, 3].map((i) => ({ n: i === 0 ? "春" : "電腦", b: i !== 0, u: i === 0 ? "bob" : "" })),
+      win: 0,
+      self: true,
+      from: -1,
+      how: "tsumo",
+      tai: 3,
+      breakdown: "門清自摸 3",
+      pts: [120, -40, -40, -40],
+    };
+    await assertSucceeds(set(ref(bob, "records/2026-12-16/hand1"), rec));
+    await assertFails(set(ref(bob, "records/2026-12-16/hand1"), rec));
+    await assertFails(remove(ref(bob, "records/2026-12-16/hand1")));
+    await assertFails(set(ref(bob, "records/2026-12-16/bad"), { room: "AB3K" }));
+    await assertFails(get(ref(bob, "records/2026-12-16/hand1")));
+    const snap = await get(ref(admin, "records/2026-12-16"));
+    expect(Object.keys(snap.val() || {})).toEqual(["hand1"]);
+  });
 });
 
 async function publish(state: HostState) {

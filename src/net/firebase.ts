@@ -11,6 +11,7 @@ export const firebaseConfig = {
   storageBucket: "kajiang.firebasestorage.app",
   messagingSenderId: "692392324756",
   appId: "1:692392324756:web:15e3983b46cf4d04058e81",
+  // measurementId: "G-xxxxxxxx", // 主控台啟用 Analytics 後，改成評估 ID 再部署。不要填假的。
 };
 
 export const app = initializeApp(firebaseConfig);

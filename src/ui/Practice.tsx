@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { track } from "../net/analytics";
+import { publishHand } from "../net/records";
 import {
   finishHand,
   cpuChooseDiscard,
@@ -177,9 +179,29 @@ function CpuMatch(props: { demo: boolean }) {
   useEffect(() => {
     if (game?.phase === "end" && game.result && match && !settled) setSettled(settle(game, match.streak, stake.base, stake.per));
   }, [game, match, settled, stake]);
+  const noted = useRef("");
+  useEffect(() => {
+    if (!game?.result || !match || !settled || game.phase !== "end") return;
+    const mark = `${match.played}:${game.result.kind}:${game.result.winner}:${game.result.tile}`;
+    if (noted.current === mark) return;
+    noted.current = mark;
+    const names = ["你", "下家", "對家", "上家"];
+    void publishHand({
+      room: "solo",
+      played: match.played + 1,
+      base: stake.base,
+      per: stake.per,
+      seats: names.map((n, i) => ({ n, b: i !== 0, u: "" })),
+      result: game.result,
+      settlement: settled,
+    }).catch(() => undefined);
+    track("hand_finished", { how: game.result.kind });
+    if (finishHand(match, game.result, settled.deltas).over) track("game_finished", { how: "done" });
+  }, [game, match, settled, stake]);
 
   const start = () => {
     if (!chosen) return;
+    track("game_started", { len });
     setStake(chosen);
     const m = newMatch(len, RNG, undefined, chips);
     setMatch(m);

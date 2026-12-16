@@ -5,11 +5,14 @@ import { isReturningVisit, shouldShowWaiting, SOFT_CAP } from "../net/capacity";
 
 const ADMITTED = "kajiang.admitted";
 
-function WaitingPage() {
+function WaitingPage(props: { online: number | null }) {
   return (
     <div className="capacity-wait" role="status">
+      <h1 className="capacity-brand">KAJIANG</h1>
       <div className="capacity-spin" aria-hidden="true" />
-      <p>目前測試額滿中，請稍待</p>
+      <p className="capacity-title">目前測試額滿中，請稍待</p>
+      <p className="capacity-count">{props.online === null ? "正在確認在線人數" : `目前在線 ${props.online} / ${SOFT_CAP}`}</p>
+      <p className="capacity-note">有位子會自動幫你進入，不用重新整理</p>
     </div>
   );
 }
@@ -26,6 +29,7 @@ export function CapacityGate(props: { children: ReactNode }) {
   const forced = new URLSearchParams(location.search).get("full") === "1";
   const admitted = useRef(!forced && alreadyInside());
   const [waiting, setWaiting] = useState(forced);
+  const [online, setOnline] = useState<number | null>(null);
 
   useEffect(() => {
     if (forced) return;
@@ -62,11 +66,13 @@ export function CapacityGate(props: { children: ReactNode }) {
       else look();
     });
     const unsubCount = onValue(ref(db, "presence"), (snap) => {
-      if (admitted.current) return;
       const raw = snap.val();
-      count = raw && typeof raw === "object" ? Object.keys(raw).length : 0;
+      const n = raw && typeof raw === "object" ? Object.keys(raw).length : 0;
+      count = n;
+      setOnline(n);
+      if (admitted.current) return;
       look();
-    }, () => { count = null; });
+    }, () => { count = null; setOnline(null); });
     const beat = window.setInterval(() => {
       if (admitted.current) return;
       if (!connected) goOnline(db);
@@ -81,7 +87,21 @@ export function CapacityGate(props: { children: ReactNode }) {
     };
   }, [forced]);
 
-  if (forced || waiting) return <WaitingPage />;
+  useEffect(() => {
+    if (!forced) return;
+    let stop = false;
+    let unsub = () => undefined as void;
+    void ensureUser().then(() => {
+      if (stop) return;
+      unsub = onValue(ref(db, "presence"), (snap) => {
+        const raw = snap.val();
+        setOnline(raw && typeof raw === "object" ? Object.keys(raw).length : 0);
+      }, () => setOnline(null));
+    }).catch(() => setOnline(null));
+    return () => { stop = true; unsub(); };
+  }, [forced]);
+
+  if (forced || waiting) return <WaitingPage online={online} />;
   return props.children;
 }
 

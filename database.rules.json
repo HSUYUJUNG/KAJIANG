@@ -49,6 +49,14 @@
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && (newData.val() === true || !newData.exists())"
       }
+    },
+    "records": {
+      ".read": "auth != null && auth.token.email === 'OWNER_GOOGLE_EMAIL'",
+      "$date": {
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.exists() && $date.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && newData.child('ts').val() === now && newData.child('room').isString() && newData.child('room').val().length >= 1 && newData.child('room').val().length <= 8 && newData.child('base').isNumber() && newData.child('base').val() > 0 && newData.child('base').val() < 100000 && newData.child('per').isNumber() && newData.child('per').val() >= 0 && newData.child('per').val() < 100000 && newData.child('win').isNumber() && newData.child('win').val() >= -1 && newData.child('win').val() <= 3 && newData.child('self').isBoolean() && newData.child('from').isNumber() && newData.child('from').val() >= -1 && newData.child('from').val() <= 3 && (newData.child('how').val() === 'ron' || newData.child('how').val() === 'tsumo' || newData.child('how').val() === 'rob' || newData.child('how').val() === 'draw') && newData.child('tai').isNumber() && newData.child('tai').val() >= 0 && newData.child('tai').val() <= 200 && newData.child('breakdown').isString() && newData.child('breakdown').val().length <= 180 && newData.child('pts').child('0').isNumber() && newData.child('pts').child('1').isNumber() && newData.child('pts').child('2').isNumber() && newData.child('pts').child('3').isNumber() && newData.child('seats').child('0').child('n').isString() && newData.child('seats').child('0').child('n').val().length <= 8 && newData.child('seats').child('0').child('b').isBoolean() && newData.child('seats').child('0').child('u').isString() && newData.child('seats').child('0').child('u').val().length <= 128 && newData.child('seats').child('1').child('n').isString() && newData.child('seats').child('1').child('n').val().length <= 8 && newData.child('seats').child('1').child('b').isBoolean() && newData.child('seats').child('1').child('u').isString() && newData.child('seats').child('1').child('u').val().length <= 128 && newData.child('seats').child('2').child('n').isString() && newData.child('seats').child('2').child('n').val().length <= 8 && newData.child('seats').child('2').child('b').isBoolean() && newData.child('seats').child('2').child('u').isString() && newData.child('seats').child('2').child('u').val().length <= 128 && newData.child('seats').child('3').child('n').isString() && newData.child('seats').child('3').child('n').val().length <= 8 && newData.child('seats').child('3').child('b').isBoolean() && newData.child('seats').child('3').child('u').isString() && newData.child('seats').child('3').child('u').val().length <= 128"
+        }
+      }
     }
   }
 }
