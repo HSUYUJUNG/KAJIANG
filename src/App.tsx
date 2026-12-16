@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { track } from "./net/analytics";
 import { cleanupStaleRooms, createRoom } from "./net/rooms";
 import { defaultSettings, ensureUser, saveName, savedName } from "./net/firebase";
 import type { Settings } from "./net/host";
+import { Admin } from "./ui/Admin";
 import { CapacityGate } from "./ui/CapacityGate";
 import { GameBoundary } from "./ui/ErrorBoundary";
 import { ChipControl, LobbyPreview, Online } from "./ui/Online";
@@ -23,8 +25,16 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [hash, setHash] = useState(() => location.hash);
+  const admin = hash.startsWith("#/admin");
 
   useEffect(() => { void ensureUser().then(() => cleanupStaleRooms()).catch(() => undefined); }, []);
+  useEffect(() => {
+    const onHash = () => setHash(location.hash);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => { track("page_view", { page: admin ? "admin" : screen }); }, [admin, screen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -76,6 +86,8 @@ export function App() {
     setScreen("room");
   };
 
+  if (admin) return <Admin sample={hash.includes("sample")} />;
+
   return (
     <CapacityGate>
     <div className="app">
@@ -111,7 +123,7 @@ export function App() {
             {err ? <p className="err">{err}</p> : null}
             <button className="btn primary" disabled={busy || !nick} onClick={() => {
               setBusy(true); setErr("");
-              createRoom(nick, settings).then(openRoom).catch((e: Error) => setErr(e.message || "開房失敗")).finally(() => setBusy(false));
+              createRoom(nick, settings).then((code) => { track("room_created", { len: settings.len }); openRoom(code); }).catch((e: Error) => setErr(e.message || "開房失敗")).finally(() => setBusy(false));
             }}>{busy ? "開房中…" : "開新房間"}</button>
           </section>
           <section className="card stack">

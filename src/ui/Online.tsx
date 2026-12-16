@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { get, onValue, remove } from "firebase/database";
 import { bustedSeats, mulberry, projectPublic, startingChips, type HandPrivate, type Match, type PublicView, type Settlement } from "../logic/engine";
+import { track } from "../net/analytics";
 import { db, ensureUser, ref, roomRef, shareUrl } from "../net/firebase";
+import { publishHand } from "../net/records";
 import { normalizeHand, normalizePublic } from "../net/wire";
 import {
   applyHuman,
@@ -97,6 +99,12 @@ export function Online(props: { code: string; name: string; onHome: () => void }
 
   const mySeat = seats?.findIndex((s) => s.uid === uid) ?? -1;
   const isHost = !!uid && meta?.hostUid === uid;
+  const joined = useRef("");
+  useEffect(() => {
+    if (!uid || !meta || meta.hostUid === uid || joined.current === code) return;
+    joined.current = code;
+    track("room_joined");
+  }, [uid, meta, code]);
 
   useEffect(() => {
     if (!uid || mySeat < 0) return;
@@ -154,6 +162,22 @@ export function Online(props: { code: string; name: string; onHome: () => void }
         if (next === base) return;
         stateRef.current = next;
         setHostSnap(next);
+        if (cur.game?.phase !== "end" && next.game?.phase === "end" && next.game.result && next.settlement && next.match) {
+          const result = next.game.result;
+          const settlement = next.settlement;
+          const played = next.match.played;
+          void publishHand({
+            room: code,
+            played,
+            base: next.meta.settings.base,
+            per: next.meta.settings.per,
+            seats: next.seats.map((s, i) => ({ n: seatName(s, i), b: !!(s.bot || !s.uid), u: s.uid || "" })),
+            result,
+            settlement,
+          }).catch(() => undefined);
+          track("hand_finished", { how: result.kind });
+          if (next.meta.status === "ended") track("game_finished", { how: next.match.busted?.length ? "bust" : "done" });
+        }
         if (writeSeats) {
           seatsRef.current = next.seats;
           setSeats(next.seats);
@@ -249,6 +273,7 @@ export function Online(props: { code: string; name: string; onHome: () => void }
     const commit = (window as unknown as { __kajiangHost?: (fn: (s: HostState) => HostState, seats?: boolean) => void }).__kajiangHost;
     const live = metaRef.current;
     if (!commit || !live) return;
+    track("game_started", { len: live.settings?.len || "quan" });
     commit((s) => beginMatch({ ...s, meta: { ...live, hostOnline: true }, seats: seatsRef.current }, mulberry(Date.now() >>> 0), Date.now()), true);
   };
   const advance = () => {

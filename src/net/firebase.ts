@@ -11,6 +11,7 @@ export const firebaseConfig = {
   storageBucket: "kajiang.firebasestorage.app",
   messagingSenderId: "692392324756",
   appId: "1:692392324756:web:15e3983b46cf4d04058e81",
+  measurementId: "G-QH0148KN3X",
 };
 
 export const app = initializeApp(firebaseConfig);
